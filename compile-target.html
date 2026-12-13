@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MindAR 识别图编译</title>
+    <script src="./mindar-compiler-library.js"></script>
+    <style>
+      body { max-width: 720px; margin: 40px auto; padding: 0 20px; color: #edf2fa; background: #10131d; font: 16px system-ui, sans-serif; }
+      img { display: block; max-width: 100%; max-height: 360px; margin: 24px 0; }
+      button { padding: 12px 20px; border: 0; border-radius: 10px; color: #10131d; background: #a9f0d0; font: inherit; font-weight: 700; }
+      button:disabled { opacity: .55; }
+      #status { color: #a9f0d0; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>MindAR 识别图编译</h1>
+    <p>使用项目中的 card.png 在本机浏览器编译，不会上传图像。完成后会下载 card.mind。</p>
+    <img id="card" src="./card.png" alt="AR 识别图" />
+    <button id="compile" type="button">编译并下载 card.mind</button>
+    <p id="status">正在准备编译器…</p>
+    <script>
+      const button = document.querySelector('#compile');
+      const status = document.querySelector('#status');
+      button.disabled = true;
+      if (window.MINDAR?.IMAGE?.Compiler) {
+        status.textContent = '编译器已就绪。';
+        button.disabled = false;
+      } else {
+        status.textContent = '编译器未加载，请检查网络后刷新本页。';
+      }
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          const image = document.querySelector('#card');
+          await image.decode();
+          const compiler = new window.MINDAR.IMAGE.Compiler();
+          const targets = await compiler.compileImageTargets([image], progress => {
+            status.textContent = `正在分析图像：${progress.toFixed(0)}%`;
+          });
+          if (!targets?.length) throw new Error('未能从图片生成识别目标');
+          const data = await compiler.exportData();
+          const url = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'card.mind';
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          status.textContent = `编译完成，目标数量：${targets.length}。已下载 card.mind。`;
+        } catch (error) {
+          console.error(error);
+          status.textContent = `编译失败：${error.message || error}`;
+          button.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

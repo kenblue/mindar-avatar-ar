@@ -1,0 +1,3 @@
+.mindar-server.pid
+__pycache__/
+*.py[cod]
