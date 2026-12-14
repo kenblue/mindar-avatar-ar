@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#10131d" />
+    <title>锚点追踪测试 · MindAR</title>
+    <link rel="preconnect" href="https://aframe.io" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <style>
+      :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      * { box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+      body { color: #edf2fa; }
+      video { position: fixed !important; inset: 0 !important; z-index: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; }
+      a-scene { position: fixed; inset: 0; z-index: 1; background: transparent; }
+      a-scene canvas { background: transparent !important; }
+      .round-button { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: inline-flex; width: 42px; height: 42px; align-items: center; justify-content: center; border: 1px solid #ffffff24; border-radius: 50%; color: #e7eaf0; background: #151a27dd; box-shadow: 0 8px 24px #0005; backdrop-filter: blur(12px); text-decoration: none; font-size: 21px; }
+      .round-button:hover, .round-button:focus-visible { color: #a9f0d0; border-color: #a9f0d0; }
+      .round-button:focus-visible { outline: 2px solid #a9f0d0; outline-offset: 3px; }
+      .hud { position: fixed; z-index: 4; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; padding: 10px 13px; border: 1px solid #ffffff20; border-radius: 14px; background: #151a27dd; box-shadow: 0 8px 24px #0005; backdrop-filter: blur(12px); font-size: 12px; }
+      #status { color: #c8d1df; }
+      .axis-legend { display: flex; gap: 8px; color: #edf2fa; font-variant-numeric: tabular-nums; }
+      .axis-legend span { display: inline-flex; align-items: center; gap: 4px; }
+      .axis-dot { width: 7px; height: 7px; border-radius: 50%; }
+      .x-dot { background: #ff5b63; }
+      .y-dot { background: #65e59b; }
+      .z-dot { background: #5a9cff; }
+      .a-enter-vr, .a-enter-vr-button, .a-enter-ar, .a-fullscreen-button { display: none !important; }
+      @media (max-width: 420px) { .hud { left: 50%; right: auto; transform: translateX(-50%); gap: 9px; padding: 9px 11px; } }
+    </style>
+  </head>
+  <body>
+    <a-scene color-space="sRGB" renderer="alpha: true; antialias: true; colorManagement: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" loading-screen="enabled: false">
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+      <a-entity id="ar-target" mindar-image-target="targetIndex: 0">
+        <a-entity id="anchor-gizmo">
+          <a-plane width="0.14" height="0.008" position="0 0 0.012" material="shader: flat; color: #ffffff; side: double; depthWrite: false"></a-plane>
+          <a-plane width="0.008" height="0.14" position="0 0 0.013" material="shader: flat; color: #ffffff; side: double; depthWrite: false"></a-plane>
+          <a-sphere radius="0.014" position="0 0 0.022" material="shader: flat; color: #ffffff; depthWrite: false"></a-sphere>
+
+          <a-cylinder height="0.34" radius="0.006" position="0.17 0 0.025" rotation="0 0 -90" material="shader: flat; color: #ff5b63; depthWrite: false"></a-cylinder>
+          <a-cone radius-bottom="0.018" radius-top="0" height="0.06" position="0.37 0 0.025" rotation="0 0 -90" material="shader: flat; color: #ff5b63; depthWrite: false"></a-cone>
+
+          <a-cylinder height="0.34" radius="0.006" position="0 0.17 0.025" material="shader: flat; color: #65e59b; depthWrite: false"></a-cylinder>
+          <a-cone radius-bottom="0.018" radius-top="0" height="0.06" position="0 0.37 0.025" material="shader: flat; color: #65e59b; depthWrite: false"></a-cone>
+
+          <a-cylinder height="0.34" radius="0.006" position="0 0 0.195" rotation="90 0 0" material="shader: flat; color: #5a9cff; depthWrite: false"></a-cylinder>
+          <a-cone radius-bottom="0.018" radius-top="0" height="0.06" position="0 0 0.395" rotation="90 0 0" material="shader: flat; color: #5a9cff; depthWrite: false"></a-cone>
+        </a-entity>
+      </a-entity>
+      <a-entity light="type: ambient; intensity: 1.2"></a-entity>
+    </a-scene>
+
+    <a class="round-button" href="./index.html" aria-label="返回 AR 页面" title="返回 AR 页面">‹</a>
+    <div class="hud" aria-live="polite">
+      <span id="status">正在启动 AR…</span>
+      <span class="axis-legend" aria-label="坐标轴颜色"><span><i class="axis-dot x-dot"></i>X</span><span><i class="axis-dot y-dot"></i>Y</span><span><i class="axis-dot z-dot"></i>Z</span></span>
+    </div>
+
+    <script>
+      const filterDefaults = { filterMinCF: 0.001, filterBeta: 1000 };
+      let filters = { ...filterDefaults };
+      try {
+        const saved = JSON.parse(localStorage.getItem('mindar-canine-tracking-filter-v1'));
+        const minCF = Number(saved?.filterMinCF);
+        const beta = Number(saved?.filterBeta);
+        if (Number.isFinite(minCF)) filters.filterMinCF = Math.min(0.01, Math.max(0.0001, minCF));
+        if (Number.isFinite(beta)) filters.filterBeta = Math.min(1000, Math.max(0, beta));
+      } catch { /* Use MindAR defaults when storage is unavailable. */ }
+
+      const scene = document.querySelector('a-scene');
+      const status = document.querySelector('#status');
+      const arTarget = document.querySelector('#ar-target');
+      scene.setAttribute('mindar-image', `imageTargetSrc: ./card.mind; autoStart: false; uiLoading: no; uiScanning: no; filterMinCF: ${filters.filterMinCF}; filterBeta: ${filters.filterBeta};`);
+
+      async function startAR() {
+        const arSystem = scene.systems?.['mindar-image-system'];
+        if (!arSystem) {
+          status.textContent = 'MindAR 初始化失败';
+          return;
+        }
+        try {
+          await arSystem.start();
+        } catch (error) {
+          console.error('MindAR anchor debug start failed', error);
+          status.textContent = 'AR 启动失败，请检查摄像头权限';
+        }
+      }
+      scene.addEventListener('loaded', startAR, { once: true });
+      if (scene.hasLoaded) startAR();
+      scene.addEventListener('arReady', () => { status.textContent = '对准识别图'; });
+      scene.addEventListener('arError', () => { status.textContent = 'AR 启动失败，请检查摄像头权限'; });
+      arTarget.addEventListener('targetFound', () => { status.textContent = '已识别 · 查看锚点稳定性'; });
+      arTarget.addEventListener('targetLost', () => { status.textContent = '未识别 · 对准识别图'; });
+    </script>
+  </body>
+</html>
+
