@@ -60,6 +60,10 @@
       #home-panel.controls-collapsed { width: 0; height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; pointer-events: none; }
       #home-panel.controls-collapsed .actions,
       #home-panel.controls-collapsed #status-row { display: none; }
+      .debug-link { position: fixed; z-index: 7; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: inline-flex; width: 42px; height: 42px; align-items: center; justify-content: center; border: 1px solid #ffffff24; border-radius: 50%; color: #e7eaf0; background: #151a27dd; box-shadow: 0 8px 24px #0005; backdrop-filter: blur(12px); transition: color .18s ease, border-color .18s ease; }
+      .debug-link:hover { color: #a9f0d0; border-color: #a9f0d0; }
+      .debug-link:focus-visible { outline: 2px solid #a9f0d0; outline-offset: 3px; }
+      body.editor-mode .debug-link { display: none; }
       .gear-button { position: fixed; z-index: 7; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: inline-flex; width: 42px; min-width: 42px; height: 42px; min-height: 42px; padding: 0; flex: 0 0 auto; align-items: center; justify-content: center; border: 1px solid #ffffff24; border-radius: 50%; color: #e7eaf0; background: #151a27dd; box-shadow: 0 8px 24px #0005; backdrop-filter: blur(12px); font-family: "Segoe UI Symbol", "Apple Symbols", sans-serif; font-size: 22px; line-height: 1; transition: color .18s ease, transform .18s ease; }
       .gear-button:hover { color: #a9f0d0; transform: rotate(25deg); }
       .gear-button:focus-visible { outline: 2px solid #a9f0d0; outline-offset: 3px; }
@@ -96,6 +100,12 @@
       </div>
       <div id="status-row" class="status" role="status" hidden><span id="dot" class="dot"></span><span id="status"></span></div>
     </section>
+    <a class="debug-link" href="./anchor-debug.html" aria-label="进入锚点测试" title="锚点测试">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="2.1" />
+        <path d="M12 2.8v5.4m0 7.6v5.4M2.8 12h5.4m7.6 0h5.4M15.6 8.4l4-4m-3.1 0h3.1v3.1" />
+      </svg>
+    </a>
     <button id="toggle-controls" class="gear-button" type="button" aria-label="显示功能按钮" aria-controls="home-panel" aria-expanded="false" title="显示功能按钮" hidden>⚙</button>
 
     <div id="preview-tip" class="preview-tip" hidden>拖动或触摸画面可绕卡片中心旋转视角；用右侧滑杆调整模型位置和大小</div>
